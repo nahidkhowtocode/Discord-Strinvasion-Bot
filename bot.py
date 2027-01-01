@@ -639,6 +639,27 @@ async def set_bet(i: discord.Interaction, toithieu: Amount, toida: Amount):
     await reply(i, f"Mức cược: {toithieu:,} đến {toida:,} xu.")
 
 # ---------- Thẻ thành viên ----------
+db.execute("CREATE TABLE IF NOT EXISTS card_ids(u INT PRIMARY KEY, number TEXT UNIQUE)")
+
+def card_number(u, create=False):
+    """Số thẻ cố định của tài khoản: 36727 + 7 số ngẫu nhiên."""
+    while True:
+        row = one("SELECT number FROM card_ids WHERE u=?", u)
+        if row or not create:
+            return row["number"] if row else None
+        # trùng số của người khác thì bị bỏ qua, vòng lặp sẽ bốc số mới
+        db.execute("INSERT OR IGNORE INTO card_ids VALUES(?,?)",
+                   (u, f"36727{secrets.randbelow(10**7):07d}"))
+
+@bot.tree.command(name="id", description="Xem số ID trên thẻ của bạn")
+@app_commands.guild_only()
+async def show_id(i: discord.Interaction):
+    number = card_number(i.user.id)
+    if number:
+        await reply(i, f"🪪 Số ID của bạn: **{number}**")
+    else:
+        await reply(i, "Bạn chưa có ID. Hãy dùng `/the` để tạo thẻ và nhận ID.")
+
 async def role_icon(role):
     """Ảnh của vai trò: ảnh tải lên, hoặc emoji (lấy ảnh Twemoji)."""
     icon = role.display_icon
@@ -675,7 +696,7 @@ async def member_card(i: discord.Interaction, thanhvien: discord.Member = None):
     except discord.HTTPException:
         avatar = b""
     date = lambda d: d.astimezone(VN).strftime("%d/%m/%Y") if d else "Không rõ"
-    fields = [("Số thẻ (ID)", str(m.id)), ("Ngày gia nhập", date(m.joined_at)),
+    fields = [("Số thẻ (ID)", card_number(m.id, create=m.id == i.user.id) or "Chưa cấp"), ("Ngày gia nhập", date(m.joined_at)),
               ("Tạo tài khoản", date(m.created_at)), ("Tài sản", f"{user(i.guild_id, m.id)['bal']:,} xu")]
     image = await asyncio.to_thread(card.render, i.guild.name, m.display_name, avatar,
                                     fields, rows, max(0, len(roles) - 8), rank)
