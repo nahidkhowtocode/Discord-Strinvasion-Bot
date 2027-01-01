@@ -4,6 +4,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLD, INK, GREY, PAPER = (178, 134, 11), (40, 28, 16), (120, 105, 85), (250, 244, 228)
+CARD_RADIUS = 50    # độ bo góc của cả thẻ
 AVATAR_RADIUS = 55  # độ bo góc ảnh đại diện (125 = tròn hẳn)
 
 def font(size, bold=False):
@@ -30,7 +31,7 @@ def render(server, name, avatar, fields, roles, extra=0, rank=None):
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 1000, 120), fill=(110, 20, 20))
     d.rectangle((0, 120, 1000, 128), fill=GOLD)
-    d.rectangle((8, 8, 991, 621), outline=GOLD, width=4)
+    d.rounded_rectangle((8, 8, 991, 621), radius=CARD_RADIUS - 8, outline=GOLD, width=4)
     d.text((500, 45), fit(d, server.upper(), font(34, True), 920), font=font(34, True), fill=(245, 215, 130), anchor="mm")
     d.text((500, 90), "THẺ CĂN CƯỚC THÀNH VIÊN", font=font(26), fill="white", anchor="mm")
 
@@ -73,6 +74,12 @@ def render(server, name, avatar, fields, roles, extra=0, rank=None):
         else:  # vai trò không có ảnh: chấm màu
             d.ellipse((x + 7, y + 7, x + 21, y + 21), fill=color)
         d.text((x + 38, y + 14), fit(d, role, font(22), 400), font=font(22), fill=INK, anchor="lm")
+
+    # bo góc cả thẻ, phần ngoài góc trong suốt
+    mask = Image.new("L", (2000, 1260), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 1999, 1259), radius=CARD_RADIUS * 2, fill=255)
+    img = img.convert("RGBA")
+    img.putalpha(mask.resize((1000, 630), Image.LANCZOS))
 
     out = io.BytesIO()
     img.save(out, "PNG")
