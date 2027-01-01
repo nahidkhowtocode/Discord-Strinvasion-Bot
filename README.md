@@ -3,7 +3,7 @@
 ## Cài đặt (Python 3.10+)
 1. Vào https://discord.com/developers/applications → New Application → Bot → Reset Token, copy token.
 2. OAuth2 → URL Generator: chọn scope `bot` và `applications.commands`; quyền View Channels, Send Messages, Embed Links, Manage Roles. Mở link để mời bot.
-3. Đổi tên `env.example` thành `.env`, dán token vào.
+3. Trong `.env`, dán token vào.
 4. Chạy: `pip install -r requirements.txt` rồi `python bot.py`
 
 **Bắt buộc:** trong Developer Portal → Bot → bật **Server Members Intent**. Muốn bán role: kéo role của bot **cao hơn** role cần bán.
